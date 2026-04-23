@@ -1,98 +1,70 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+import { Link, type Href } from 'expo-router'
+import { StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 
 export default function HomeScreen() {
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.heroSection}>
+        <Text style={styles.title}>Shinobi Signs</Text>
+        <Text style={styles.subtitle}>Perform the seals. Release the jutsu.</Text>
+      </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+      <View style={styles.menu}>
+        <MenuLink href="/jutsu" label="Start" hint="Live seal detection" primary />
+        <MenuLink href="/tracker" label="Hand Tracker" hint="Realtime MediaPipe landmarks" />
+        <MenuLink href="/catalog" label="Jutsu Catalog" hint="Discovered & locked jutsus" />
+        <MenuLink href="/calibrate" label="Calibrate" hint="Improve accuracy on weak seals" />
+        <MenuLink href="/onboarding" label="Tutorial" hint="How to form a seal" />
+      </View>
+    </SafeAreaView>
+  )
+}
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
+function MenuLink({
+  href,
+  label,
+  hint,
+  primary,
+}: {
+  // Not using expo-router's typed-routes union here because the generator
+  // lags behind file additions until the dev server rebuilds types.
+  href: string
+  label: string
+  hint: string
+  primary?: boolean
+}) {
+  return (
+    <Link
+      href={href as Href}
+      style={[styles.menuItem, primary && styles.menuItemPrimary]}
+      accessibilityRole="link"
+      accessibilityLabel={`${label}. ${hint}`}
+    >
+      <Text style={[styles.menuLabel, primary && styles.menuLabelPrimary]}>{label}</Text>
+      <Text style={styles.menuHint}>{hint}</Text>
+    </Link>
+  )
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+  container: { flex: 1, backgroundColor: '#0b0d12', paddingHorizontal: 24 },
+  heroSection: { paddingTop: 48, paddingBottom: 32, alignItems: 'center' },
+  title: { color: 'white', fontSize: 36, fontWeight: '800', letterSpacing: 2 },
+  subtitle: { color: '#888', fontSize: 14, marginTop: 8 },
+  menu: { flex: 1, gap: 12 },
+  menuItem: {
+    padding: 18,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+  menuItemPrimary: {
+    backgroundColor: '#ff5722',
+    borderColor: '#ff5722',
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
-});
+  menuLabel: { color: 'white', fontSize: 20, fontWeight: '700' },
+  menuLabelPrimary: { color: 'black' },
+  menuHint: { color: '#aaa', fontSize: 13, marginTop: 4 },
+})

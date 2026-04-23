@@ -1,23 +1,32 @@
 {
   "expo": {
-    "name": "naruto-sign",
-    "slug": "naruto-sign",
+    "name": "Shinobi Signs",
+    "slug": "shinobi-signs",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "narutosign",
+    "scheme": "shinobisigns",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "infoPlist": {
+        "NSCameraUsageDescription": "This app uses the camera to detect hand signs for gameplay."
+      },
+      "bundleIdentifier": "com.pdrohm.shinobisigns",
+      "appleTeamId": "CA5W78X6N9"
     },
     "android": {
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.pdrohm.shinobisigns"
     },
     "web": {
       "output": "static",
@@ -34,7 +43,8 @@
             "imageWidth": 76
           }
         }
-      ]
+      ],
+      "./plugins/with-hand-signs"
     ],
     "experiments": {
       "typedRoutes": true,

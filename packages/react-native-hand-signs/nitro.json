@@ -1,0 +1,23 @@
+{
+  "cxxNamespace": ["handsigns"],
+  "ios": {
+    "iosModuleName": "HandSigns"
+  },
+  "android": {
+    "androidNamespace": ["handsigns"],
+    "androidCxxLibName": "HandSigns"
+  },
+  "autolinking": {
+    "HandSignsPlugin": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridHandSignsPlugin"
+      },
+      "android": {
+        "language": "kotlin",
+        "implementationClassName": "HybridHandSignsPlugin"
+      }
+    }
+  },
+  "ignorePaths": ["node_modules"]
+}
