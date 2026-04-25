@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   AccessibilityInfo,
   Linking,
@@ -9,10 +9,16 @@ import {
   View,
 } from 'react-native'
 import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 
 import { JutsuOverlay } from '@/game/JutsuOverlay'
 import { useHandSignDetector } from '@/game/useHandSignDetector'
 import { hasOnboarded } from '@/game/storage'
+
+// Dev toggle for the MLP classifier path. Keep false until `ml/train.py` has
+// produced real weights — the bundled stub always emits "none".
+const USE_MLP_DEFAULT = false
+const USE_MLP_KEY = 'naruto:useMLP:v1'
 
 export default function JutsuScreen() {
   const { hasPermission, requestPermission } = useCameraPermission()
@@ -41,7 +47,22 @@ export default function JutsuScreen() {
     }, []),
   )
 
-  const { frameOutput, refreshCalibration, state, diag } = useHandSignDetector()
+  const [useMLP, setUseMLPState] = useState<boolean>(USE_MLP_DEFAULT)
+  useEffect(() => {
+    AsyncStorage.getItem(USE_MLP_KEY).then(v => {
+      if (v === '1') setUseMLPState(true)
+      else if (v === '0') setUseMLPState(false)
+    }).catch(() => {})
+  }, [])
+  const toggleUseMLP = useCallback(() => {
+    setUseMLPState(v => {
+      const next = !v
+      AsyncStorage.setItem(USE_MLP_KEY, next ? '1' : '0').catch(() => {})
+      return next
+    })
+  }, [])
+  const { frameOutput, refreshCalibration, state, diag } = useHandSignDetector({ useMLP })
+  const cameraOutputs = useMemo(() => [frameOutput], [frameOutput])
 
   // When the jutsu screen regains focus (e.g. after returning from calibration),
   // refresh calibration data so the new snapshots are used immediately.
@@ -105,11 +126,7 @@ export default function JutsuScreen() {
         style={StyleSheet.absoluteFill}
         device={device}
         isActive={true}
-        // Pin the frame-output mirror mode to `off` so the detector always
-        // sees a non-mirrored buffer regardless of VC's per-version default.
-        // The overlay then applies a single mirror to match the preview,
-        // which VC mirrors for the front camera by default.
-        outputs={[{ output: frameOutput, mirrorMode: 'off' }]}
+        outputs={cameraOutputs}
         resizeMode="cover"
       />
       <JutsuOverlay
@@ -126,14 +143,32 @@ export default function JutsuScreen() {
         reduceMotion={reduceMotion}
         cameraPosition="front"
       />
-      <View style={styles.diag} pointerEvents="none">
+      <View style={styles.diag} pointerEvents="box-none">
         <Text style={styles.diagText}>
           f={diag.frames} hands={diag.hands} {diag.w}×{diag.h} ori={diag.orientation} mir={String(diag.mirrored)}
         </Text>
         <Text style={styles.diagText}>
+          {diag.handsInfo || '-'}
+        </Text>
+        {useMLP && state.top3.length > 0 && (
+          <Text style={styles.diagText}>
+            top3 {state.top3.map(t => `${t.label}:${t.p.toFixed(2)}`).join(' ')}
+          </Text>
+        )}
+        <Text style={styles.diagText}>
           pts={diag.samples}
         </Text>
         {diag.error && <Text style={styles.diagErr}>err: {diag.error}</Text>}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Toggle MLP classifier"
+          onPress={toggleUseMLP}
+          style={[styles.mlBtn, useMLP && styles.mlBtnActive]}
+        >
+          <Text style={styles.mlBtnText}>
+            {useMLP ? 'MLP on (stub)' : 'rules on'}
+          </Text>
+        </Pressable>
       </View>
     </View>
   )
@@ -152,6 +187,16 @@ const styles = StyleSheet.create({
   },
   diagText: { color: '#0f0', fontSize: 11, fontFamily: 'Courier' },
   diagErr: { color: '#f55', fontSize: 11, fontFamily: 'Courier', marginTop: 4 },
+  mlBtn: {
+    alignSelf: 'flex-start',
+    marginTop: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderRadius: 6,
+  },
+  mlBtnActive: { backgroundColor: 'rgba(250,204,21,0.35)' },
+  mlBtnText: { color: 'white', fontSize: 11, letterSpacing: 1 },
   permission: {
     flex: 1,
     alignItems: 'center',

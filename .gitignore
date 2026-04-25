@@ -40,6 +40,11 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
+# Python build artifacts (ml/ training pipeline)
+__pycache__/
+*.pyc
+ml/reports/*.json
+
 app-example
 
 # generated native folders

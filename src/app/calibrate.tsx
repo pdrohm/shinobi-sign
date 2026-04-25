@@ -12,6 +12,8 @@ import {
   type CalibrationSet,
   type SealId,
 } from '@/game/jutsus'
+import { buildFeatures } from '@/game/features'
+import { UserKnn } from '@/game/personalization'
 import {
   clearCalibration,
   loadCalibration,
@@ -43,9 +45,13 @@ export default function CalibrateScreen() {
   const [recordingSeal, setRecordingSeal] = useState<SealId | null>(null)
   const [countdown, setCountdown] = useState(0)
   const snapshotsRef = useRef<number[][]>([])
-
+  // Dual-write store: legacy 126-dim calibration feeds rule fallback kNN,
+  // and the new 106-dim UserKnn feeds the MLP personalization layer. Same
+  // capture session populates both so toggling useMLP later preserves
+  // whatever the user tuned here.
+  const userKnnRef = useRef<UserKnn>(new UserKnn())
   useEffect(() => {
-    loadCalibration().then(setCalibration).catch(() => {})
+    userKnnRef.current.load().catch(() => {})
   }, [])
 
   const captured = useMemo(
@@ -56,9 +62,10 @@ export default function CalibrateScreen() {
   )
 
   const onSnapshot = useCallback(
-    (vec: number[]) => {
+    (legacyVec: number[], mlpVec: number[]) => {
       if (!recordingSeal) return
-      snapshotsRef.current.push(vec)
+      snapshotsRef.current.push(legacyVec)
+      userKnnRef.current.addSampleFromVec(mlpVec, recordingSeal)
       if (snapshotsRef.current.length >= SNAPSHOTS_PER_SEAL) {
         const next: CalibrationSet = {
           ...calibration,
@@ -66,6 +73,7 @@ export default function CalibrateScreen() {
         }
         setCalibration(next)
         saveCalibration(next).catch(() => {})
+        userKnnRef.current.save().catch(() => {})
         snapshotsRef.current = []
         setRecordingSeal(null)
         setCountdown(0)
@@ -94,6 +102,7 @@ export default function CalibrateScreen() {
             setCalibration(next)
             saveCalibration(next).catch(() => {})
           }
+          userKnnRef.current.save().catch(() => {})
           snapshotsRef.current = []
           setRecordingSeal(null)
         }, 200)
@@ -109,16 +118,18 @@ export default function CalibrateScreen() {
       try {
         const result: DetectionResult = HandSigns.detect(frame)
         if (result.hands.length === 0) return
-        const v = featureVector(result.hands)
-        // Float32Array → plain number[] for the JS side
-        const arr = Array.from(v)
-        runOnJS(onSnapshot)(arr)
+        const legacy = Array.from(featureVector(result.hands))
+        const mlp = Array.from(buildFeatures(result.hands))
+        runOnJS(onSnapshot)(legacy, mlp)
       } catch {} finally { frame.dispose() }
     },
   })
+  const cameraOutputs = useMemo(() => (recordingSeal ? [frameOutput] : []), [recordingSeal, frameOutput])
 
   const handleReset = useCallback(async () => {
     await clearCalibration()
+    userKnnRef.current.clear()
+    await userKnnRef.current.save()
     setCalibration({})
   }, [])
 
@@ -140,7 +151,7 @@ export default function CalibrateScreen() {
         style={StyleSheet.absoluteFill}
         device="front"
         isActive={!!recordingSeal}
-        outputs={recordingSeal ? [frameOutput] : []}
+        outputs={cameraOutputs}
         resizeMode="cover"
       />
       <SafeAreaView style={styles.overlay} pointerEvents="box-none">

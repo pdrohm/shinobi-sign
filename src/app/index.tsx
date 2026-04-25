@@ -16,6 +16,9 @@ export default function HomeScreen() {
         <MenuLink href="/catalog" label="Jutsu Catalog" hint="Discovered & locked jutsus" />
         <MenuLink href="/calibrate" label="Calibrate" hint="Improve accuracy on weak seals" />
         <MenuLink href="/onboarding" label="Tutorial" hint="How to form a seal" />
+        {__DEV__ && (
+          <MenuLink href="/capture" label="Capture (dev)" hint="Record labelled landmarks → NDJSON" />
+        )}
       </View>
     </SafeAreaView>
   )

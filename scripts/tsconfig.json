@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "skipLibCheck": true,
+    "strict": false,
+    "noImplicitAny": false,
+    "resolveJsonModule": true,
+    "outDir": "./dist",
+    "rootDir": "..",
+    "baseUrl": ".."
+  },
+  "include": [
+    "./fixtures.ts",
+    "./generate-fixtures.ts",
+    "./test-runtime.ts",
+    "../src/game/features.ts",
+    "../src/game/jutsus.ts",
+    "../src/game/classifier.ts",
+    "../src/game/smoother.ts"
+  ]
+}

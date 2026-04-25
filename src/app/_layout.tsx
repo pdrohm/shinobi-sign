@@ -19,6 +19,7 @@ export default function RootLayout() {
         <Stack.Screen name="catalog" options={{ title: 'Jutsu Catalog' }} />
         <Stack.Screen name="calibrate" options={{ title: 'Calibrate' }} />
         <Stack.Screen name="tracker" options={{ headerShown: false }} />
+        <Stack.Screen name="capture" options={{ title: 'Capture (dev)' }} />
       </Stack>
     </ThemeProvider>
   )

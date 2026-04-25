@@ -171,7 +171,27 @@ export interface ClassificationResult {
   debug?: string
 }
 
+/**
+ * Minimum per-hand MediaPipe score required to enter classification.
+ * MediaPipe's per-landmark visibility/presence is not reliably populated for
+ * hands, so the hand-level `score` is the only trustworthy confidence signal.
+ * Mirrors the `min_hand_presence_confidence` value passed to native configure.
+ */
+export const MIN_HAND_SCORE = 0.5
+
+/**
+ * Drop hands below `minScore`. Applied at the entry of every classifier so
+ * phantom low-confidence detections never reach the rules/model.
+ */
+export function gateHands(
+  hands: DetectedHand[],
+  minScore: number = MIN_HAND_SCORE,
+): DetectedHand[] {
+  return hands.filter(h => h.score >= minScore)
+}
+
 export function classifySeal(hands: DetectedHand[]): ClassificationResult {
+  hands = gateHands(hands)
   if (hands.length === 0) return { seal: null, confidence: 0 }
 
   // Single-hand: some seals are visually distinct enough with one hand.
@@ -362,6 +382,7 @@ export function classifyBlended(
   hands: DetectedHand[],
   calibration: CalibrationSet | null,
 ): ClassificationResult {
+  hands = gateHands(hands)
   const rule = classifySeal(hands)
   if (!calibration || Object.keys(calibration).length === 0) return rule
   if (rule.confidence >= 0.7) return rule

@@ -56,6 +56,7 @@ export default function TrackerScreen() {
     numHands: 2,
     minConfidence: 0.5,
   })
+  const cameraOutputs = useMemo(() => [frameOutput], [frameOutput])
 
   const cycleMirrorOverride = useCallback(() => {
     setMirrorOverride(m => (m === undefined ? true : m ? false : undefined))
@@ -63,10 +64,20 @@ export default function TrackerScreen() {
 
   const debugLines = useMemo(() => {
     if (!latest) return []
+    // Raise a known right hand to verify: front + back cameras should both
+    // report `R:0.9x` for the user's right hand. If either reports `L`, the
+    // mirror wiring is wrong and handedness-dependent rules (left vs right
+    // hand in seals) will misfire.
+    const handsInfo = latest.hands.length === 0
+      ? 'no-hands'
+      : latest.hands
+          .map(h => `${h.handedness[0]}:${h.score.toFixed(2)}`)
+          .join(' ')
     return [
       `frame ${Math.round(latest.frameWidth)}×${Math.round(latest.frameHeight)} (AR ${(latest.frameWidth / Math.max(1, latest.frameHeight)).toFixed(2)})`,
       `canvas ${Math.round(screenW)}×${Math.round(screenH)} (AR ${(screenW / Math.max(1, screenH)).toFixed(2)})`,
       `cam ${cameraPosition}  ·  mirror ${cameraPosition === 'front' ? 'yes' : 'no'}`,
+      `hands ${handsInfo}`,
       `extra rot ${rotationDebug ? 'on' : 'off'}  ·  overlay mir ${mirrorOverride === undefined ? 'auto' : mirrorOverride ? 'on' : 'off'}`,
       `order ${debugReport?.transformOrder ?? '-'}`,
     ]
@@ -95,12 +106,7 @@ export default function TrackerScreen() {
         style={StyleSheet.absoluteFill}
         device={device}
         isActive
-        // Pin frame-output mirror to `off` so the detector receives a
-        // non-mirrored buffer. Combined with `enablePhysicalBufferRotation`
-        // inside `useHandDetector`, this yields a deterministic
-        // upright-non-mirrored input to MediaPipe; the overlay mirrors once
-        // for the (default-mirrored) front preview.
-        outputs={[{ output: frameOutput, mirrorMode: 'off' }]}
+        outputs={cameraOutputs}
         resizeMode="cover"
       />
 
